@@ -1,104 +1,76 @@
 const elementList = document.getElementById('element-list');
 const canvas = document.getElementById('canvas');
-
-// Tracking variables for dragging
 let activeElement = null;
-let offsetX = 0;
-let offsetY = 0;
+let offsetX = 0, offsetY = 0;
 
-// Listen for mouse movement across the screen window configuration
-document.addEventListener('mousemove', onMouseMove);
-document.addEventListener('mouseup', onMouseUp);
-
-// 1. Listen for clicks inside the sidebar to spawn elements onto the canvas
-elementList.addEventListener('mousedown', (e) => {
-    const clickedItem = e.target.closest('.element');
-    if (!clickedItem) return;
-
-    // Create a new clone to put onto the board workspace canvas
-    const clone = clickedItem.cloneNode(true);
-    clone.classList.add('canvas-element');
-    
-    // Position it exactly where your mouse clicked
+// Update mouse positions during drag action events
+document.addEventListener('mousemove', (e) => {
+    if (!activeElement) return;
     const rect = canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left - 40; 
-    const y = e.clientY - rect.top - 15;
-    
-    clone.style.left = `${x}px`;
-    clone.style.top = `${y}px`;
-    
-    // Store metadata attributes on the DOM element wrapper
-    clone.dataset.id = clickedItem.dataset.id;
-    clone.dataset.name = clickedItem.textContent;
-
-    canvas.appendChild(clone);
-    startDragging(clone, e);
+    let x = e.clientX - rect.left - offsetX;
+    let y = e.clientY - rect.top - offsetY;
+    activeElement.style.left = `${Math.max(0, Math.min(x, rect.width - activeElement.offsetWidth))}px`;
+    activeElement.style.top = `${Math.max(0, Math.min(y, rect.height - activeElement.offsetHeight))}px`;
 });
 
-// 2. Listen for clicks directly on the canvas to move existing elements
-canvas.addEventListener('mousedown', (e) => {
-    const clickedItem = e.target.closest('.canvas-element');
-    if (!clickedItem) return;
-    startDragging(clickedItem, e);
-});
-
-function startDragging(element, event) {
-    activeElement = element;
-    const rect = element.getBoundingClientRect();
-    offsetX = event.clientX - rect.left;
-    offsetY = event.clientY - rect.top;
-    element.style.cursor = 'grabbing';
-}
-
-function onMouseMove(event) {
+// Detect collision when an element is dropped
+document.addEventListener('mouseup', () => {
     if (!activeElement) return;
-
-    const rect = canvas.getBoundingClientRect();
-    let x = event.clientX - rect.left - offsetX;
-    let y = event.clientY - rect.top - offsetY;
-
-    // Constrain elements within screen margins boundaries safely
-    x = Math.max(0, Math.min(x, rect.width - activeElement.offsetWidth));
-    y = Math.max(0, Math.min(y, rect.height - activeElement.offsetHeight));
-
-    activeElement.style.left = `${x}px`;
-    activeElement.style.top = `${y}px`;
-}
-
-function onMouseUp() {
-    if (!activeElement) return;
-    activeElement.style.cursor = 'move';
-    
-    // Check if it collided with another element to combine them
     checkCollisions(activeElement);
     activeElement = null;
+});
+
+// Drag and copy items out of the sidebar inventory panel
+elementList.addEventListener('mousedown', (e) => {
+    const item = e.target.closest('.element');
+    if (!item) return;
+    const clone = item.cloneNode(true);
+    clone.className = 'canvas-element';
+    const rect = canvas.getBoundingClientRect();
+    clone.style.left = `${e.clientX - rect.left - 40}px`;
+    clone.style.top = `${e.clientY - rect.top - 15}px`;
+    clone.dataset.id = item.dataset.id;
+    clone.dataset.name = item.textContent;
+    canvas.appendChild(clone);
+    startDrag(clone, e);
+});
+
+// Move already spawned canvas objects around
+canvas.addEventListener('mousedown', (e) => {
+    const item = e.target.closest('.canvas-element');
+    if (item) startDrag(item, e);
+});
+
+function startDrag(el, e) {
+    activeElement = el;
+    const rect = el.getBoundingClientRect();
+    offsetX = e.clientX - rect.left;
+    offsetY = e.clientY - rect.top;
 }
 
-function checkCollisions(movedElement) {
+function checkCollisions(moved) {
     const targets = canvas.getElementsByClassName('canvas-element');
-    const r1 = movedElement.getBoundingClientRect();
-
+    const r1 = moved.getBoundingClientRect();
     for (let target of targets) {
-        if (target === movedElement) continue;
-
+        if (target === moved) continue;
         const r2 = target.getBoundingClientRect();
-        
-        // Basic rectangle collision overlap logic bounding box bounds
-        const isColliding = !(r1.right < r2.left || 
-                             r1.left > r2.right || 
-                             r1.bottom < r2.top || 
-                             r1.top > r2.bottom);
-
-        if (isColliding) {
-            console.log(`Merged: ${movedElement.dataset.name} + ${target.dataset.name}`);
-            
-            // Clean up old canvas instances out of workspace view context 
-            movedElement.remove();
+        const col = !(r1.right < r2.left || r1.left > r2.right || r1.bottom < r2.top || r1.top > r2.bottom);
+        if (col) {
+            alert(`Combining ${moved.dataset.name} + ${target.dataset.name}`);
+            moved.remove();
             target.remove();
-            
-            // TODO: Call backend combination route handler function right here!
             break;
         }
     }
 }
 
+// Automatically populate structural core items immediately
+const base = ['Air', 'Earth', 'Fire', 'Water'];
+base.forEach((name, i) => {
+    const div = document.createElement('div');
+    div.className = 'element';
+    div.textContent = name;
+    div.dataset.id = i + 1;
+    div.dataset.name = name;
+    elementList.appendChild(div);
+});

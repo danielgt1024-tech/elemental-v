@@ -1,0 +1,73 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    padding: 0;
+    background-color: #1a1a1a;
+    color: #ffffff;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+}
+
+#sidebar {
+    width: 280px;
+    background-color: #111111;
+    border-right: 2px solid #2d2d2d;
+    display: flex;
+    flex-direction: column;
+    padding: 15px;
+}
+
+#sidebar h3 {
+    margin-top: 0;
+    border-bottom: 1px solid #2d2d2d;
+    padding-bottom: 10px;
+    text-align: center;
+    color: #00adb5;
+}
+
+#element-list {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    content-visibility: auto; /* Optimization for large lists */
+}
+
+#canvas {
+    flex: 1;
+    position: relative;
+    background-color: #1e1e1e;
+    background-image: radial-gradient(#2d2d2d 1px, transparent 1px);
+    background-size: 20px 20px; /* Gives a grid paper vibe */
+}
+
+/* Common element styles */
+.element {
+    padding: 8px 14px;
+    background-color: #252525;
+    border: 1px solid #3d3d3d;
+    border-radius: 4px;
+    cursor: grab;
+    user-select: none;
+    font-weight: 500;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    transition: background-color 0.2s;
+}
+
+.element:hover {
+    background-color: #333333;
+    border-color: #00adb5;
+}
+
+/* Absolute positioning tracking for items placed on the canvas workspace */
+.canvas-element {
+    position: absolute;
+    cursor: move;
+    z-index: 10;
+}
